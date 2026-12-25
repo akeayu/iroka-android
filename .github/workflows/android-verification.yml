@@ -48,7 +48,7 @@ jobs:
           ./gradlew --version
           ./gradlew --no-daemon --stacktrace :app:testDebugUnitTest :app:lintDebug :app:assembleDebug
 
-      - name: Upload JVM, lint, and APK evidence
+      - name: Upload JVM, lint, and debug APK evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
@@ -92,6 +92,8 @@ jobs:
 
       - name: Run Compose tests on API 35 emulator
         uses: reactivecircus/android-emulator-runner@v2
+        env:
+          ANDROID_I_WANT_MY_TCG: "yes"
         with:
           api-level: 35
           target: google_apis
