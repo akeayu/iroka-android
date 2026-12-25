@@ -64,8 +64,52 @@ For each verification run, retain:
 - APK path, byte size, and SHA-256 digest.
 - Dependency resolution result and dependency/license inventory before native integration.
 
-No Android build, unit-test, lint, or APK execution has yet been recorded for this
-source baseline.
+## Recorded verification
+
+### Successful CI run
+
+- Workflow: [IROKA Android Verification](https://github.com/akeayu/iroka-android/actions/runs/51704187705)
+- Run ID: `51704187705`
+- Verified commit: `74604c94b34e53b90bc37dc6ec59eb28724f8f49`
+- Branch: `feat/android-console-shell`
+- Runner: GitHub-hosted Ubuntu 26.04
+- JDK: Temurin 17.0.21.1
+- Gradle: 8.9
+- Android SDK: platform 35, build-tools 35.0.0
+- Gradle Wrapper checksum validation: passed
+
+### Task results
+
+| Task | Result |
+|---|---|
+| `./gradlew --version` | Passed; Gradle 8.9 |
+| `:app:testDebugUnitTest` | Passed; 3 tests, 0 failures, 0 errors, 0 skipped |
+| `:app:lintDebug` | Passed; 21 warnings, 0 errors |
+| `:app:assembleDebug` | Passed; debug APK produced |
+
+Lint warning breakdown from the retained XML report:
+
+- 15 `GradleDependency` findings (dependency update notices).
+- 3 `AndroidGradlePluginVersion` findings (update notices).
+- 1 `OldTargetApi` finding.
+- 1 `DataExtractionRules` finding.
+- 1 `MissingApplicationIcon` finding.
+
+These are warnings, not lint errors. The pinned toolchain was intentionally not upgraded as part of verification.
+
+### APK and artifact evidence
+
+- APK: `app/build/outputs/apk/debug/app-debug.apk`
+- APK size: `9,486,219` bytes
+- APK SHA-256: `927285f6ee662aec133baac1f3c19a9e74ddccd49f88c7a4d6aec3e2a62a297e`
+- CI artifact ID: `17815938251`
+- Artifact archive SHA-256: `6db240f839acfac0ef0e4bdd9b457f4315628cb96faa01953872ca810509810a`
+- Artifact includes the JUnit XML/HTML report, lint XML/HTML reports, and APK.
+- Artifact retention expiry: 2027-01-08T01:49:06Z.
+
+### Verification limits
+
+This run establishes a successful JVM unit-test, lint, and debug-APK build on the exact commit above. It does not establish Compose instrumentation success, physical-device behavior, release signing, production readiness, native Rust bridge compatibility, or release/deployment readiness. Instrumentation tests remain unrun because this workflow does not provision an Android emulator.
 
 ## Current test coverage
 
