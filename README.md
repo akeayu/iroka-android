@@ -29,7 +29,13 @@ Areas without a verified backend capability must remain visibly unavailable or p
 
 - JDK 17
 - Android SDK with API 35 platform/build tools
-- Gradle wrapper (to be added when its binary can be sourced and verified)
+- Included Gradle 8.9 Wrapper (official JAR and distribution checksums are pinned)
+
+Build commands:
+
+- JVM tests: `./gradlew :app:testDebugUnitTest`
+- Android lint: `./gradlew :app:lintDebug`
+- Debug APK: `./gradlew :app:assembleDebug`
 
 The initial shell is not yet a verified APK and does not claim to execute the Rust engine.
 
@@ -37,4 +43,4 @@ The initial shell is not yet a verified APK and does not claim to execute the Ru
 
 - Android application source and Android-specific integration belong here.
 - Changes to the canonical Rust engine require separate review and authorization in the IROKA repository.
-- No GitHub Actions workflows, merge, release, or deployment are included in this initial work.
+- No merge, release, or deployment is included in this work.
