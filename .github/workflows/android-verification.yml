@@ -66,7 +66,7 @@ jobs:
     name: Compose instrumentation and lifecycle
     needs: verify
     runs-on: ubuntu-latest
-    timeout-minutes: 75
+    timeout-minutes: 50
     steps:
       - name: Check out exact commit
         uses: actions/checkout@v4
@@ -99,8 +99,8 @@ jobs:
           target: default
           arch: x86_64
           profile: pixel_2
-          cores: 4
-          ram-size: 4096M
+          cores: 2
+          ram-size: 2048M
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           disable-animations: true
           script: bash .github/scripts/run-emulator-instrumentation.sh
@@ -127,7 +127,9 @@ jobs:
             run_bounded "Activity process state" adb -s emulator-5554 shell dumpsys activity processes
             run_bounded "Process list" adb -s emulator-5554 shell ps -A
             run_bounded "Android process exit history" adb -s emulator-5554 shell dumpsys activity exit-info
-            run_bounded "DropBox crash records" adb -s emulator-5554 shell dumpsys dropbox --print
+            run_bounded "DropBox app ANR records" adb -s emulator-5554 shell dumpsys dropbox --print data_app_anr
+            run_bounded "DropBox system-server ANR records" adb -s emulator-5554 shell dumpsys dropbox --print system_server_anr
+            run_bounded "DropBox system-server crash records" adb -s emulator-5554 shell dumpsys dropbox --print system_server_crash
           } > artifacts/emulator-diagnostics/device-state.txt 2>&1
           timeout --signal=TERM --kill-after=10s 90s adb -s emulator-5554 logcat -b all -d -v threadtime > artifacts/emulator-diagnostics/logcat-all.txt 2>&1 || echo "logcat collection failed or timed out" >> artifacts/emulator-diagnostics/device-state.txt
           echo "Diagnostics collection finished at $(date -u)" >> artifacts/emulator-diagnostics/device-state.txt
