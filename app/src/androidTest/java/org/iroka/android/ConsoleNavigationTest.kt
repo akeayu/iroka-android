@@ -59,7 +59,9 @@ class ConsoleNavigationTest {
     @Test
     fun backReturnsToDashboardFromSecondaryDestination() {
         composeRule.onNodeWithText("Circuits").performClick()
-        composeRule.activity.onBackPressedDispatcher.onBackPressed()
+        composeRule.activityRule.scenario.onActivity { activity ->
+            activity.onBackPressedDispatcher.onBackPressed()
+        }
         composeRule.waitForIdle()
 
         composeRule.onNodeWithText("Home").assertIsSelected()
