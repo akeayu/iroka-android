@@ -66,7 +66,7 @@ jobs:
     name: Compose instrumentation and lifecycle
     needs: verify
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 75
     steps:
       - name: Check out exact commit
         uses: actions/checkout@v4
@@ -100,7 +100,7 @@ jobs:
           arch: x86_64
           profile: pixel_2
           disable-animations: true
-          script: ./gradlew --no-daemon --stacktrace :app:connectedDebugAndroidTest
+          script: timeout --signal=TERM --kill-after=30s 35m ./gradlew --no-daemon --stacktrace :app:connectedDebugAndroidTest
 
       - name: Capture emulator state and crash diagnostics
         if: always()
@@ -108,28 +108,26 @@ jobs:
         run: |
           set +e
           mkdir -p artifacts/emulator-diagnostics
+          run_bounded() {
+            label="$1"
+            shift
+            echo "=== $label ==="
+            timeout --signal=TERM --kill-after=5s 45s "$@" || echo "$label failed or timed out (exit $?)"
+          }
           {
             echo "=== Timestamp (UTC) ==="
             date -u
-            echo "=== ADB version ==="
-            adb version
-            echo "=== ADB devices ==="
-            adb devices -l
-            echo "=== Emulator state ==="
-            adb -s emulator-5554 get-state
-            echo "=== Boot properties ==="
-            adb -s emulator-5554 shell getprop
-            echo "=== Activity process state ==="
-            adb -s emulator-5554 shell dumpsys activity processes
-            echo "=== Process list ==="
-            adb -s emulator-5554 shell ps -A
-            echo "=== Android process exit history ==="
-            adb -s emulator-5554 shell dumpsys activity exit-info
-            echo "=== DropBox crash records ==="
-            adb -s emulator-5554 shell dumpsys dropbox --print
+            run_bounded "ADB version" adb version
+            run_bounded "ADB devices" adb devices -l
+            run_bounded "Emulator state" adb -s emulator-5554 get-state
+            run_bounded "Boot properties" adb -s emulator-5554 shell getprop
+            run_bounded "Activity process state" adb -s emulator-5554 shell dumpsys activity processes
+            run_bounded "Process list" adb -s emulator-5554 shell ps -A
+            run_bounded "Android process exit history" adb -s emulator-5554 shell dumpsys activity exit-info
+            run_bounded "DropBox crash records" adb -s emulator-5554 shell dumpsys dropbox --print
           } > artifacts/emulator-diagnostics/device-state.txt 2>&1
-          adb -s emulator-5554 logcat -b all -d -v threadtime > artifacts/emulator-diagnostics/logcat-all.txt 2>&1
-          echo "Diagnostics collection finished with exit code $?" >> artifacts/emulator-diagnostics/device-state.txt
+          timeout --signal=TERM --kill-after=10s 90s adb -s emulator-5554 logcat -b all -d -v threadtime > artifacts/emulator-diagnostics/logcat-all.txt 2>&1 || echo "logcat collection failed or timed out" >> artifacts/emulator-diagnostics/device-state.txt
+          echo "Diagnostics collection finished at $(date -u)" >> artifacts/emulator-diagnostics/device-state.txt
 
       - name: Upload emulator crash diagnostics
         if: always()
