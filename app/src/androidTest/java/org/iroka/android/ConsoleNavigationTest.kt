@@ -1,7 +1,9 @@
 package org.iroka.android
 
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
@@ -18,6 +20,7 @@ class ConsoleNavigationTest {
         composeRule.onNodeWithText("Capability registry").assertIsDisplayed()
         composeRule.onNodeWithText("Rust engine bridge").assertIsDisplayed()
         composeRule.onAllNodesWithText("UNAVAILABLE").assertCountEquals(3)
+        composeRule.onNodeWithText("Home").assertIsSelected().assertHasClickAction()
     }
 
     @Test
@@ -29,6 +32,7 @@ class ConsoleNavigationTest {
             "Amharic and English language tooling will appear here when backed by verified local engine capabilities."
         ).assertIsDisplayed()
         composeRule.onNodeWithText("UNAVAILABLE").assertIsDisplayed()
+        composeRule.onNodeWithText("Language").assertIsSelected()
     }
 
     @Test
@@ -37,5 +41,28 @@ class ConsoleNavigationTest {
 
         composeRule.onAllNodesWithText("Neural Circuit Lab").assertCountEquals(2)
         composeRule.onNodeWithText("UNVERIFIED").assertIsDisplayed()
+        composeRule.onNodeWithText("Circuits").assertIsSelected()
+    }
+
+    @Test
+    fun selectedDestinationSurvivesActivityRecreation() {
+        composeRule.onNodeWithText("Language").performClick()
+        composeRule.activityRule.scenario.recreate()
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithText("Language").assertIsSelected()
+        composeRule.onNodeWithText(
+            "Amharic and English language tooling will appear here when backed by verified local engine capabilities."
+        ).assertIsDisplayed()
+    }
+
+    @Test
+    fun backReturnsToDashboardFromSecondaryDestination() {
+        composeRule.onNodeWithText("Circuits").performClick()
+        composeRule.activity.onBackPressedDispatcher.onBackPressed()
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithText("Home").assertIsSelected()
+        composeRule.onNodeWithText("Capability registry").assertIsDisplayed()
     }
 }

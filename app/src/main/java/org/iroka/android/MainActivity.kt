@@ -2,6 +2,7 @@ package org.iroka.android
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -71,7 +72,12 @@ private fun IrokaTheme(content: @Composable () -> Unit) {
 @Composable
 private fun IrokaConsole() {
     var selectedName by rememberSaveable { mutableStateOf(ConsoleScreen.DASHBOARD.name) }
-    val selected = ConsoleScreen.valueOf(selectedName)
+    val selected = ConsoleScreen.entries.firstOrNull { it.name == selectedName }
+        ?: ConsoleScreen.DASHBOARD.also { selectedName = it.name }
+
+    BackHandler(enabled = selected != ConsoleScreen.DASHBOARD) {
+        selectedName = ConsoleScreen.DASHBOARD.name
+    }
 
     Scaffold(
         topBar = {
@@ -112,7 +118,7 @@ private fun IrokaConsole() {
             when (selected) {
                 ConsoleScreen.DASHBOARD -> DashboardScreen()
                 ConsoleScreen.LANGUAGE -> ModuleScreen(
-                    title = "Language Lab",
+                    title = ConsoleScreen.LANGUAGE.title,
                     description = "Amharic and English language tooling will appear here when backed by verified local engine capabilities.",
                     state = CapabilityState.UNAVAILABLE
                 )
@@ -122,12 +128,12 @@ private fun IrokaConsole() {
                     state = CapabilityState.UNVERIFIED
                 )
                 ConsoleScreen.TESTS -> ModuleScreen(
-                    title = "Test Center",
+                    title = ConsoleScreen.TESTS.title,
                     description = "This area will display actual test runs and source-linked evidence. No test result is fabricated.",
                     state = CapabilityState.UNAVAILABLE
                 )
                 ConsoleScreen.GOVERNANCE -> ModuleScreen(
-                    title = "Security & Governance",
+                    title = ConsoleScreen.GOVERNANCE.title,
                     description = "Read-only governance visibility is planned. This client does not issue identities, grant authority, or approve protected effects.",
                     state = CapabilityState.UNAVAILABLE
                 )

@@ -22,13 +22,14 @@ execution, memory policy, and audit. No protected operation is enabled by this c
 | compileSdk / targetSdk | 35 / 35 |
 | minSdk | 26 |
 | Compose BOM | 2025.02.00 |
+| AndroidX Test Runner | 1.6.2 |
 
 The Compose compiler plugin version intentionally matches Kotlin. Keep these versions
 pinned until a separate compatibility review approves an upgrade.
 
 ## Wrapper status
 
-The repository now includes the official Gradle 8.9 Wrapper JAR, POSIX launcher,
+The repository includes the official Gradle 8.9 Wrapper JAR, POSIX launcher,
 Windows launcher, and wrapper properties. The Wrapper JAR's SHA-256 matches the
 official Gradle 8.9 checksum register. The distribution URL is pinned to the
 official Gradle 8.9 binary distribution and its published SHA-256 is configured
@@ -37,7 +38,23 @@ using `distributionSha256Sum`.
 See [GRADLE-WRAPPER-PROVENANCE.md](GRADLE-WRAPPER-PROVENANCE.md) for source tags,
 exact checksums, and provenance details.
 
-## Required verification sequence
+## Fresh lint review and disposition
+
+The last completed lint report contained 21 warnings and zero errors:
+
+| Finding | Count | Disposition |
+|---|---:|---|
+| `GradleDependency` | 15 | Informational upgrade recommendations. Keep current dependency versions pinned; review each candidate in a dedicated compatibility change rather than changing dependencies to silence lint. |
+| `AndroidGradlePluginVersion` | 3 | Preserve AGP 8.7.2 pending a coordinated Gradle/Kotlin/AGP compatibility review. |
+| `OldTargetApi` | 1 | Keep targetSdk 35 for this baseline; review targetSdk 36 behavior and policy separately before changing it. |
+| `DataExtractionRules` | 1 | Addressed by explicit backup and data-extraction exclusion policies, in addition to `allowBackup=false`. |
+| `MissingApplicationIcon` | 1 | Addressed by adding an application launcher vector asset and manifest icon references. |
+
+The 19 dependency/toolchain/target recommendations are not build errors and are
+intentionally not resolved by unreviewed version changes. The two resource/manifest
+findings have source fixes in this increment and must be confirmed by the new lint run.
+
+## Verification sequence
 
 Run from the repository root with JDK 17 and Android SDK API 35/build tools:
 
@@ -45,12 +62,55 @@ Run from the repository root with JDK 17 and Android SDK API 35/build tools:
 2. `./gradlew :app:testDebugUnitTest`
 3. `./gradlew :app:lintDebug`
 4. `./gradlew :app:assembleDebug`
+5. `./gradlew :app:connectedDebugAndroidTest` on an API 35 emulator.
 
-On Windows, use `gradlew.bat` with the same task names.
+The branch workflow runs the first four tasks in its verification job and then,
+only if that job passes, provisions an API 35 Google APIs x86_64 emulator for
+Compose instrumentation. On Windows, use `gradlew.bat` with the same task names.
 
 Do not describe source inspection, an empty CI status response, or a task command
 as a passing build/test. Only report a task as passed when its process exit status
 and corresponding report/artifact have been inspected.
+
+## Recorded prior verification
+
+The pre-instrumentation baseline passed on commit
+`74604c94b34e53b90bc37dc6ec59eb28724f8f49`, run
+[51704187705](https://github.com/akeayu/iroka-android/actions/runs/51704187705).
+It used Gradle 8.9, Temurin JDK 17.0.21.1, Android SDK 35 and build-tools 35.0.0.
+Three JVM tests passed, lint completed with 21 warnings and zero errors, and debug
+APK assembly passed. That run did not execute emulator instrumentation.
+
+Its debug APK was 9,486,219 bytes with SHA-256
+`927285f6ee662aec133baac1f3c19a9e74ddccd49f88c7a4d6aec3e2a62a297e`.
+This is historical evidence only; the current source revision requires a fresh run.
+
+## Instrumentation coverage
+
+The Compose suite now covers:
+
+- Dashboard capability registry and honest engine-state presentation.
+- Language and circuit destination selection.
+- Navigation selected-state semantics and click actions.
+- Selected destination restoration after Activity recreation.
+- Back navigation from a secondary destination to the dashboard.
+
+The emulator job retains connected-test XML and HTML reports. A successful emulator
+run is required before treating lifecycle/navigation behavior as verified.
+
+## Accessibility, lifecycle, and configuration review
+
+- Material 3 `NavigationBarItem` exposes selected state and click semantics; tests
+  assert both on the destination label.
+- The navigation icon is a visual initial; the full destination label remains the
+  accessible navigation label.
+- Activity recreation is explicitly tested to verify `rememberSaveable` state.
+- Back handling returns from secondary destinations to the dashboard.
+- Material 3 `Scaffold`, `TopAppBar`, and `NavigationBar` provide the system-bar
+  inset integration; API 35 emulator execution remains necessary to validate
+  edge-to-edge behavior in practice.
+- Text contrast, TalkBack announcements, font scaling, and physical-device behavior
+  remain manual acceptance items; no claim of full accessibility certification is made.
 
 ## Evidence to retain
 
@@ -62,80 +122,8 @@ For each verification run, retain:
 - JUnit XML/HTML reports for JVM tests.
 - Android lint XML/HTML report.
 - APK path, byte size, and SHA-256 digest.
+- Instrumentation JUnit XML/HTML reports, emulator API level, ABI, and profile.
 - Dependency resolution result and dependency/license inventory before native integration.
-
-## Recorded verification
-
-### Successful CI run
-
-- Workflow: [IROKA Android Verification](https://github.com/akeayu/iroka-android/actions/runs/51704187705)
-- Run ID: `51704187705`
-- Verified commit: `74604c94b34e53b90bc37dc6ec59eb28724f8f49`
-- Branch: `feat/android-console-shell`
-- Runner: GitHub-hosted Ubuntu 26.04
-- JDK: Temurin 17.0.21.1
-- Gradle: 8.9
-- Android SDK: platform 35, build-tools 35.0.0
-- Gradle Wrapper checksum validation: passed
-
-### Task results
-
-| Task | Result |
-|---|---|
-| `./gradlew --version` | Passed; Gradle 8.9 |
-| `:app:testDebugUnitTest` | Passed; 3 tests, 0 failures, 0 errors, 0 skipped |
-| `:app:lintDebug` | Passed; 21 warnings, 0 errors |
-| `:app:assembleDebug` | Passed; debug APK produced |
-
-Lint warning breakdown from the retained XML report:
-
-- 15 `GradleDependency` findings (dependency update notices).
-- 3 `AndroidGradlePluginVersion` findings (update notices).
-- 1 `OldTargetApi` finding.
-- 1 `DataExtractionRules` finding.
-- 1 `MissingApplicationIcon` finding.
-
-These are warnings, not lint errors. The pinned toolchain was intentionally not upgraded as part of verification.
-
-### APK and artifact evidence
-
-- APK: `app/build/outputs/apk/debug/app-debug.apk`
-- APK size: `9,486,219` bytes
-- APK SHA-256: `927285f6ee662aec133baac1f3c19a9e74ddccd49f88c7a4d6aec3e2a62a297e`
-- CI artifact ID: `17815938251`
-- Artifact archive SHA-256: `6db240f839acfac0ef0e4bdd9b457f4315628cb96faa01953872ca810509810a`
-- Artifact includes the JUnit XML/HTML report, lint XML/HTML reports, and APK.
-- Artifact retention expiry: 2027-01-08T01:49:06Z.
-
-### Verification limits
-
-This run establishes a successful JVM unit-test, lint, and debug-APK build on the exact commit above. It does not establish Compose instrumentation success, physical-device behavior, release signing, production readiness, native Rust bridge compatibility, or release/deployment readiness. Instrumentation tests remain unrun because this workflow does not provision an Android emulator.
-
-## Current test coverage
-
-### JVM
-- Capability registry contains explicit enum-backed states.
-- Rust engine bridge remains unavailable until verified.
-- INGA circuit execution is not marked verified.
-
-### Compose instrumentation
-- Dashboard displays the capability registry and explicit unavailable-state count.
-- Language navigation displays its unavailable state.
-- Circuit navigation does not claim execution.
-
-This is a starter suite, not comprehensive behavioral, security, accessibility,
-configuration, or device coverage.
-
-## Source-review checklist
-
-- Manifest launcher activity is exported and has a resolvable application theme.
-- Theme resource has a single definition per resource configuration.
-- SDK and JVM targets remain aligned with the pinned toolchain.
-- Capability labels do not imply live runtime activity without evidence.
-- Navigation state is saveable; add restoration/back-stack tests before treating
-  navigation as production-ready.
-- No permissions, services, receivers, network clients, JNI, or native binaries
-  are introduced without a reviewed requirement and threat-model update.
 
 ## Native bridge gate
 
