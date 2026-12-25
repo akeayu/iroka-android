@@ -90,17 +90,17 @@ jobs:
         with:
           validate-wrappers: true
 
-      - name: Run Compose tests on API 35 AOSP emulator
+      - name: Run Compose tests on API 31 AOSP emulator (minimum supported)
         uses: reactivecircus/android-emulator-runner@v2
         env:
           ANDROID_I_WANT_MY_TCG: "yes"
         with:
-          api-level: 35
+          api-level: 31
           target: default
           arch: x86_64
           profile: pixel_2
           cores: 2
-          ram-size: 2048M
+          ram-size: 4096M
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           disable-animations: true
           script: bash .github/scripts/run-emulator-instrumentation.sh
