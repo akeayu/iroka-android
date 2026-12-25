@@ -100,7 +100,31 @@ jobs:
           arch: x86_64
           profile: pixel_2
           disable-animations: true
-          script: timeout --signal=TERM --kill-after=30s 35m ./gradlew --no-daemon --stacktrace :app:connectedDebugAndroidTest
+          script: |
+            set +e
+            mkdir -p artifacts/emulator-diagnostics
+            adb logcat -b all -v threadtime > artifacts/emulator-diagnostics/logcat-live.txt 2>&1 &
+            LOGCAT_PID=$!
+            timeout --signal=TERM --kill-after=30s 35m ./gradlew --no-daemon --stacktrace :app:connectedDebugAndroidTest
+            TEST_EXIT=$?
+            {
+              echo "=== In-emulator-action diagnostics (UTC) ==="
+              date -u
+              echo "=== ADB devices ==="
+              timeout --signal=TERM --kill-after=5s 30s adb devices -l
+              echo "=== Android process exit history ==="
+              timeout --signal=TERM --kill-after=5s 30s adb -s emulator-5554 shell dumpsys activity exit-info
+              echo "=== Process list ==="
+              timeout --signal=TERM --kill-after=5s 30s adb -s emulator-5554 shell ps -A
+              echo "=== Activity processes ==="
+              timeout --signal=TERM --kill-after=5s 30s adb -s emulator-5554 shell dumpsys activity processes
+              echo "=== DropBox crash records ==="
+              timeout --signal=TERM --kill-after=5s 30s adb -s emulator-5554 shell dumpsys dropbox --print
+            } > artifacts/emulator-diagnostics/device-state-live.txt 2>&1
+            kill -INT "$LOGCAT_PID" 2>/dev/null
+            wait "$LOGCAT_PID" 2>/dev/null
+            echo "Instrumentation exit code: $TEST_EXIT" >> artifacts/emulator-diagnostics/device-state-live.txt
+            exit "$TEST_EXIT"
 
       - name: Capture emulator state and crash diagnostics
         if: always()
