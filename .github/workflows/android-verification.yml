@@ -110,36 +110,32 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           disable-linux-hw-accel: false
           disable-animations: true
+          emulator-boot-timeout: 900
+          pre-emulator-launch-script: bash .github/scripts/prepare-emulator-diagnostics.sh
           script: bash .github/scripts/run-emulator-instrumentation.sh
 
-      - name: Capture emulator state and crash diagnostics
+      - name: Stop emulator startup diagnostic watcher
         if: always()
         shell: bash
         run: |
           set +e
-          mkdir -p artifacts/emulator-diagnostics
-          run_bounded() {
-            label="$1"
-            shift
-            echo "=== $label ==="
-            timeout --signal=TERM --kill-after=5s 45s "$@" || echo "$label failed or timed out (exit $?)"
-          }
+          pid_file="artifacts/emulator-diagnostics/startup-watcher.pid"
+          if [[ -s "$pid_file" ]]; then
+            watcher_pid="$(cat "$pid_file")"
+            if kill -0 "$watcher_pid" 2>/dev/null; then
+              kill -TERM "$watcher_pid"
+              for _ in {1..10}; do
+                kill -0 "$watcher_pid" 2>/dev/null || break
+                sleep 1
+              done
+              kill -KILL "$watcher_pid" 2>/dev/null || true
+            fi
+          fi
           {
-            echo "=== Timestamp (UTC) ==="
+            echo "=== Post-run host state (UTC) ==="
             date -u
-            run_bounded "ADB version" adb version
-            run_bounded "ADB devices" adb devices -l
-            run_bounded "Emulator state" adb -s emulator-5554 get-state
-            run_bounded "Boot properties" adb -s emulator-5554 shell getprop
-            run_bounded "Activity process state" adb -s emulator-5554 shell dumpsys activity processes
-            run_bounded "Process list" adb -s emulator-5554 shell ps -A
-            run_bounded "Android process exit history" adb -s emulator-5554 shell dumpsys activity exit-info
-            run_bounded "DropBox app ANR records" adb -s emulator-5554 shell dumpsys dropbox --print data_app_anr
-            run_bounded "DropBox system-server ANR records" adb -s emulator-5554 shell dumpsys dropbox --print system_server_anr
-            run_bounded "DropBox system-server crash records" adb -s emulator-5554 shell dumpsys dropbox --print system_server_crash
-          } > artifacts/emulator-diagnostics/device-state.txt 2>&1
-          gtimeout --signal=TERM --kill-after=10s 90s adb -s emulator-5554 logcat -b all -d -v threadtime > artifacts/emulator-diagnostics/logcat-all.txt 2>&1 || echo "logcat collection failed or timed out" >> artifacts/emulator-diagnostics/device-state.txt
-          echo "Diagnostics collection finished at $(date -u)" >> artifacts/emulator-diagnostics/device-state.txt
+            ps -eo pid,ppid,stat,etime,cmd | grep -E '[e]mulator|[a]db' || true
+          } > artifacts/emulator-diagnostics/host-post-run.txt 2>&1
 
       - name: Upload emulator crash diagnostics
         if: always()
