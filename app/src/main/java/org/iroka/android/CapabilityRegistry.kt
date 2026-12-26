@@ -16,11 +16,48 @@ internal data class Capability(
     val state: CapabilityState
 )
 
+internal object AdminAccessPolicy {
+    fun canOpenAuthenticatedChannel(
+        authenticated: Boolean,
+        endpointConfigured: Boolean
+    ): Boolean = authenticated && endpointConfigured
+}
+
 internal val initialCapabilities = listOf(
     Capability(
         name = "Android console",
         detail = "Local interface and navigation are present.",
         state = CapabilityState.VERIFIED_AVAILABLE
+    ),
+    Capability(
+        name = "Microphone input",
+        detail = "On-device speech recognition is attempted only after explicit microphone permission and only when Android exposes an on-device recognizer.",
+        state = CapabilityState.PARTIAL
+    ),
+    Capability(
+        name = "Camera vision",
+        detail = "Live camera preview is permission-gated and remains active only while the Neural I/O screen is visible.",
+        state = CapabilityState.PARTIAL
+    ),
+    Capability(
+        name = "Phone sensors",
+        detail = "Available motion and environmental sensors can be read locally while the Neural I/O screen is visible.",
+        state = CapabilityState.PARTIAL
+    ),
+    Capability(
+        name = "Device compute telemetry",
+        detail = "CPU core count and Android memory telemetry are read locally; no neural model is implied.",
+        state = CapabilityState.VERIFIED_AVAILABLE
+    ),
+    Capability(
+        name = "Admin authentication",
+        detail = "Locked until a real admin authentication endpoint and session contract are configured.",
+        state = CapabilityState.UNAVAILABLE
+    ),
+    Capability(
+        name = "Admin communication",
+        detail = "No messages are sent until an authenticated admin session and approved endpoint exist.",
+        state = CapabilityState.UNAVAILABLE
     ),
     Capability(
         name = "Rust engine bridge",
@@ -29,7 +66,7 @@ internal val initialCapabilities = listOf(
     ),
     Capability(
         name = "Local language inference",
-        detail = "No approved on-device model/runtime is packaged.",
+        detail = "No approved on-device neural model/runtime is packaged.",
         state = CapabilityState.UNAVAILABLE
     ),
     Capability(

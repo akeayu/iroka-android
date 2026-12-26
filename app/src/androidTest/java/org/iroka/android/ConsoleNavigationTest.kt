@@ -19,8 +19,23 @@ class ConsoleNavigationTest {
     fun dashboardShowsCapabilityRegistryAndHonestEngineState() {
         composeRule.onNodeWithText("Capability registry").assertIsDisplayed()
         composeRule.onNodeWithText("Rust engine bridge").assertIsDisplayed()
-        composeRule.onAllNodesWithText("UNAVAILABLE").assertCountEquals(3)
+        composeRule.onAllNodesWithText("UNAVAILABLE").assertCountEquals(5)
         composeRule.onNodeWithText("Home").assertIsSelected().assertHasClickAction()
+    }
+
+    @Test
+    fun neuralIoOpensLocalDeviceInterface() {
+        composeRule.onNodeWithText("I/O").performClick()
+        composeRule.onNodeWithText("Neural I/O").assertIsDisplayed()
+        composeRule.onNodeWithText("DEVICE COMPUTE").assertIsDisplayed()
+        composeRule.onNodeWithText("SENSOR ARRAY").assertIsDisplayed()
+    }
+
+    @Test
+    fun adminConsoleRemainsLockedWithoutRealAuthenticationService() {
+        composeRule.onNodeWithText("Admin").performClick()
+        composeRule.onNodeWithText("AUTHENTICATION LOCKED").assertIsDisplayed()
+        composeRule.onNodeWithText("Sign in unavailable").assertIsDisplayed()
     }
 
     @Test

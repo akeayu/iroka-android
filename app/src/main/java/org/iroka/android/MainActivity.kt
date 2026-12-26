@@ -49,6 +49,8 @@ class MainActivity : ComponentActivity() {
 
 private enum class ConsoleScreen(val title: String, val shortLabel: String) {
     DASHBOARD("Neural Dashboard", "Home"),
+    DEVICE("Neural I/O", "I/O"),
+    ADMIN("Admin Console", "Admin"),
     LANGUAGE("Language Lab", "Language"),
     CIRCUITS("Neural Circuits", "Circuits"),
     TESTS("Test Center", "Tests"),
@@ -86,7 +88,7 @@ private fun IrokaConsole() {
                     Column {
                         Text("IROKA", fontWeight = FontWeight.Bold)
                         Text(
-                            text = "LOCAL INTELLIGENCE CONSOLE",
+                            text = "LOCAL NEURAL INTERFACE",
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.secondary
                         )
@@ -117,6 +119,8 @@ private fun IrokaConsole() {
         ) {
             when (selected) {
                 ConsoleScreen.DASHBOARD -> DashboardScreen()
+                ConsoleScreen.DEVICE -> NeuralInterfaceScreen()
+                ConsoleScreen.ADMIN -> AdminConsoleScreen()
                 ConsoleScreen.LANGUAGE -> ModuleScreen(
                     title = ConsoleScreen.LANGUAGE.title,
                     description = "Amharic and English language tooling will appear here when backed by verified local engine capabilities.",
@@ -147,7 +151,7 @@ private fun DashboardScreen() {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("System overview", style = MaterialTheme.typography.headlineSmall)
         Text(
-            "A transparent view of what is implemented, connected, and still unavailable.",
+            "A transparent view of device input, local processing, verified connections, and unavailable capabilities.",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -159,8 +163,8 @@ private fun DashboardScreen() {
             )
             MetricCard(
                 modifier = Modifier.weight(1f),
-                value = "0",
-                label = "Active engine links"
+                value = "ADMIN",
+                label = "Communication scope"
             )
         }
         Text("Capability registry", style = MaterialTheme.typography.titleLarge)
@@ -168,7 +172,7 @@ private fun DashboardScreen() {
             CapabilityCard(capability)
         }
         Text(
-            "No live neural activity is shown until a real runtime source is connected.",
+            "No neural inference or admin session is shown as active until a real model or authenticated service is connected.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.secondary
         )

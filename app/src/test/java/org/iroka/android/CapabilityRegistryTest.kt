@@ -1,6 +1,7 @@
 package org.iroka.android
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -25,5 +26,20 @@ class CapabilityRegistryTest {
         val circuits = initialCapabilities.single { it.name == "INGA circuit execution" }
 
         assertEquals(CapabilityState.UNVERIFIED, circuits.state)
+    }
+
+    @Test
+    fun adminChannelFailsClosedWithoutBothEndpointAndAuthentication() {
+        assertFalse(AdminAccessPolicy.canOpenAuthenticatedChannel(false, false))
+        assertFalse(AdminAccessPolicy.canOpenAuthenticatedChannel(true, false))
+        assertFalse(AdminAccessPolicy.canOpenAuthenticatedChannel(false, true))
+        assertTrue(AdminAccessPolicy.canOpenAuthenticatedChannel(true, true))
+    }
+
+    @Test
+    fun deviceInputCapabilitiesAreNotMisreportedAsNeuralInference() {
+        assertEquals(CapabilityState.PARTIAL, initialCapabilities.single { it.name == "Microphone input" }.state)
+        assertEquals(CapabilityState.PARTIAL, initialCapabilities.single { it.name == "Camera vision" }.state)
+        assertEquals(CapabilityState.UNAVAILABLE, initialCapabilities.single { it.name == "Local language inference" }.state)
     }
 }
