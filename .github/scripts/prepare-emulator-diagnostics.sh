@@ -21,7 +21,17 @@ adb start-server > "$DIAG_DIR/adb-server-start.txt" 2>&1
     echo "Android emulator executable not found or not executable: $emulator_bin" >&2
     exit 1
   fi
-  "$emulator_bin" -version
+
+  # Version output is informational. Some hosted runners lack optional
+  # desktop/audio libraries (for example libpulse.so.0) needed by QEMU's
+  # version probe even though the emulator action can launch the AVD.
+  if "$emulator_bin" -version; then
+    echo "Emulator version probe completed."
+  else
+    probe_status=$?
+    echo "WARNING: Optional emulator version probe failed (exit ${probe_status}); continuing diagnostics." >&2
+  fi
+
   echo "=== ADB version ==="
   adb version
   echo "=== AVD inventory ==="
