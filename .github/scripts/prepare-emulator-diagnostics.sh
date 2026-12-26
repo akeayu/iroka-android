@@ -16,7 +16,12 @@ adb start-server > "$DIAG_DIR/adb-server-start.txt" 2>&1
   echo "=== KVM device ==="
   ls -l /dev/kvm
   echo "=== Emulator binary ==="
-  emulator -version
+  emulator_bin="${ANDROID_SDK_ROOT:-${ANDROID_HOME:?ANDROID_SDK_ROOT or ANDROID_HOME must be set}}/emulator/emulator"
+  if [[ ! -x "$emulator_bin" ]]; then
+    echo "Android emulator executable not found or not executable: $emulator_bin" >&2
+    exit 1
+  fi
+  "$emulator_bin" -version
   echo "=== ADB version ==="
   adb version
   echo "=== AVD inventory ==="
