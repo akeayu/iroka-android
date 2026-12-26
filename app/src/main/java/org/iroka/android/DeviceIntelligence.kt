@@ -3,7 +3,6 @@ package org.iroka.android
 import android.app.ActivityManager
 import android.content.Context
 import android.os.Build
-import android.os.Debug
 import java.util.Locale
 
 internal data class DeviceComputeSnapshot(
@@ -22,15 +21,11 @@ internal fun readDeviceComputeSnapshot(context: Context): DeviceComputeSnapshot 
     activityManager.getMemoryInfo(memoryInfo)
 
     return DeviceComputeSnapshot(
-        model = Build.MODEL ?: "Unknown Android device",
+        model = Build.MODEL,
         processorCount = runtime.availableProcessors(),
-        availableHeapMb = (runtime.freeMemory() / (1024 * 1024)),
-        maxHeapMb = (runtime.maxMemory() / (1024 * 1024)),
-        totalDeviceMemoryMb = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.JELLY_BEAN) {
-            memoryInfo.totalMem / (1024 * 1024)
-        } else {
-            null
-        },
+        availableHeapMb = runtime.freeMemory() / (1024 * 1024),
+        maxHeapMb = runtime.maxMemory() / (1024 * 1024),
+        totalDeviceMemoryMb = memoryInfo.totalMem / (1024 * 1024),
         availableDeviceMemoryMb = memoryInfo.availMem / (1024 * 1024)
     )
 }
