@@ -59,7 +59,7 @@ class ConsoleNavigationTest {
     @Test
     fun backReturnsToDashboardFromSecondaryDestination() {
         composeRule.onNodeWithText("Circuits").performClick()
-        composeRule.onNodeWithText("Neural Circuit Lab").assertIsDisplayed()
+        composeRule.onAllNodesWithText("Neural Circuit Lab").assertCountEquals(2)
         composeRule.waitForIdle()
         composeRule.runOnIdle {
             composeRule.activity.onBackPressedDispatcher.onBackPressed()
