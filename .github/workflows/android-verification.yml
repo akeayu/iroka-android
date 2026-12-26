@@ -65,7 +65,7 @@ jobs:
   instrumentation:
     name: Compose instrumentation and lifecycle
     needs: verify
-    runs-on: ubuntu-latest
+    runs-on: macos-15-intel
     timeout-minutes: 50
     steps:
       - name: Check out exact commit
@@ -90,18 +90,24 @@ jobs:
         with:
           validate-wrappers: true
 
-      - name: Run Compose tests on API 31 AOSP emulator (minimum supported)
+      - name: Install GNU coreutils for bounded diagnostics
+        run: brew install coreutils
+
+      - name: Confirm native Intel runner
+        run: |
+          uname -m
+          sysctl -n machdep.cpu.brand_string
+
+      - name: Run Compose tests on API 31 AOSP emulator (hardware-accelerated)
         uses: reactivecircus/android-emulator-runner@v2
-        env:
-          ANDROID_I_WANT_MY_TCG: "yes"
         with:
           api-level: 31
           target: default
           arch: x86_64
           profile: pixel_2
-          cores: 2
+          cores: 4
           ram-size: 4096M
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          emulator-options: -no-window -gpu host -no-snapshot -noaudio -no-boot-anim
           disable-animations: true
           script: bash .github/scripts/run-emulator-instrumentation.sh
 
@@ -115,7 +121,7 @@ jobs:
             label="$1"
             shift
             echo "=== $label ==="
-            timeout --signal=TERM --kill-after=5s 45s "$@" || echo "$label failed or timed out (exit $?)"
+            gtimeout --signal=TERM --kill-after=5s 45s "$@" || echo "$label failed or timed out (exit $?)"
           }
           {
             echo "=== Timestamp (UTC) ==="
@@ -131,7 +137,7 @@ jobs:
             run_bounded "DropBox system-server ANR records" adb -s emulator-5554 shell dumpsys dropbox --print system_server_anr
             run_bounded "DropBox system-server crash records" adb -s emulator-5554 shell dumpsys dropbox --print system_server_crash
           } > artifacts/emulator-diagnostics/device-state.txt 2>&1
-          timeout --signal=TERM --kill-after=10s 90s adb -s emulator-5554 logcat -b all -d -v threadtime > artifacts/emulator-diagnostics/logcat-all.txt 2>&1 || echo "logcat collection failed or timed out" >> artifacts/emulator-diagnostics/device-state.txt
+          gtimeout --signal=TERM --kill-after=10s 90s adb -s emulator-5554 logcat -b all -d -v threadtime > artifacts/emulator-diagnostics/logcat-all.txt 2>&1 || echo "logcat collection failed or timed out" >> artifacts/emulator-diagnostics/device-state.txt
           echo "Diagnostics collection finished at $(date -u)" >> artifacts/emulator-diagnostics/device-state.txt
 
       - name: Upload emulator crash diagnostics
